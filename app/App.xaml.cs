@@ -953,7 +953,7 @@ public partial class App : Application
         catch (Exception) { /* nothing more to do */ }
     }
 
-    private static void LogError(Exception? e)
+    internal static void LogError(Exception? e)
     {
         try { File.AppendAllText(Path.Combine(string.IsNullOrEmpty(DataDir) ? Path.GetTempPath() : DataDir, "error.log"), $"{DateTime.Now:s} {e}{Environment.NewLine}"); }
         catch (Exception) { /* nowhere to write it: nothing more to do */ }

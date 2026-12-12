@@ -174,7 +174,7 @@ public sealed class VidMediaCache : IDisposable
                     int usable = have / 2;
                     for (int i = 0; i < usable; i++)
                     {
-                        int s = Math.Abs((short)(buf[2 * i] | (buf[2 * i + 1] << 8)));
+                        int s = Math.Abs((int)(short)(buf[2 * i] | (buf[2 * i + 1] << 8)));          // (as int: -32768 has no positive short)
                         if (s > peak) peak = s;
                         if (++inValue >= per) { peaks.Add((byte)Math.Min(255, peak / 128)); peak = 0; inValue = 0; }
                     }

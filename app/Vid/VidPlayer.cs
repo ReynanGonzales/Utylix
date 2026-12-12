@@ -234,6 +234,19 @@ public sealed class VidPlayer : IDisposable
             _out = new WasapiOut(NAudio.CoreAudioApi.AudioClientShareMode.Shared, true, 80);
             _meter = new MeterProvider(_buffer);
             _out.Init(_meter);
+            // the sound thread can die (a device pulled out, an error): without this the counter just freezes with the Pause button still showing
+            _out.PlaybackStopped += (_, e) =>
+            {
+                if (e.Exception == null) return;
+                App.LogError(e.Exception);
+                _ui.BeginInvoke(() =>
+                {
+                    if (gen != _generation || !IsPlaying) return;
+                    Pause();
+                    Stopped?.Invoke();
+                    Problem?.Invoke("The sound stopped: " + e.Exception.Message);
+                });
+            };
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
@@ -384,8 +397,9 @@ public sealed class VidPlayer : IDisposable
             float l = 0, r = 0;
             for (int i = offset; i + 3 < offset + n; i += 4)
             {
-                float a = Math.Abs((short)(buffer[i] | (buffer[i + 1] << 8))) / 32768f;
-                float b = Math.Abs((short)(buffer[i + 2] | (buffer[i + 3] << 8))) / 32768f;
+                // (as int: a full-scale sample is -32768, and Math.Abs of that as a short throws, which killed the sound thread and froze playback)
+                float a = Math.Abs((int)(short)(buffer[i] | (buffer[i + 1] << 8))) / 32768f;
+                float b = Math.Abs((int)(short)(buffer[i + 2] | (buffer[i + 3] << 8))) / 32768f;
                 if (a > l) l = a;
                 if (b > r) r = b;
             }
