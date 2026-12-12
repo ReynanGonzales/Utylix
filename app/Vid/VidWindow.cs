@@ -80,7 +80,8 @@ public sealed partial class VidWindow : Window
         _cache.Updated += () => { _binTimer.Stop(); _binTimer.Start(); };
         _timeline.ViewChanged += SyncScroll;
         _timeline.SizeChanged += (_, _) => SyncScroll();
-        _timeline.PlayheadDragged += (t, final) => SeekTo(t);
+        _timeline.PlayheadDragged += (t, final) => SeekByPointer(t);
+        _resume.Tick += (_, _) => ResumeAfterSeek();
         _timeline.ContextMenuRequested += ShowTimelineMenu;
         _timeline.TransitionMenuRequested += ShowTransitionMenu;
         _timeline.MediaDropped += (id, t, track) =>
@@ -245,6 +246,29 @@ public sealed partial class VidWindow : Window
         double x = VidTimeline.HeaderWidth + (anchor - _timeline.Offset) * _timeline.PixelsPerSecond;
         if (x < VidTimeline.HeaderWidth || x > _timeline.ActualWidth) { anchor = _timeline.Offset + _timeline.VisibleSeconds / 2; x = VidTimeline.HeaderWidth + _timeline.VisibleSeconds / 2 * _timeline.PixelsPerSecond; }
         _timeline.ZoomAround(factor, anchor, x);
+    }
+
+    // ---------- clicking the timeline while it plays ----------
+    private readonly DispatcherTimer _resume = new() { Interval = TimeSpan.FromMilliseconds(180) };
+    private bool _playOnAfterSeek;
+
+    /// <summary>The timeline or the scrub bar was clicked or dragged: if it was playing, it goes on playing from the new place once the mouse button is let go.</summary>
+    private void SeekByPointer(double t)
+    {
+        if (_player.IsPlaying) _playOnAfterSeek = true;
+        SeekTo(t);
+        if (_playOnAfterSeek) { _resume.Stop(); _resume.Start(); }
+    }
+
+    private void ResumeAfterSeek()
+    {
+        if (Mouse.LeftButton == MouseButtonState.Pressed) return;          // (still dragging)
+        _resume.Stop();
+        if (!_playOnAfterSeek) return;
+        _playOnAfterSeek = false;
+        if (_s.Playhead >= _s.Project.Duration - 0.05 || _player.IsPlaying) return;
+        _player.Play();
+        UpdatePlayGlyph();
     }
 
     private void SeekTo(double t)

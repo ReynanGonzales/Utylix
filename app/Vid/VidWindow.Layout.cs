@@ -338,7 +338,7 @@ public sealed partial class VidWindow
 
         var lower = new StackPanel();
         _programScrub = new VidScrub { Margin = new Thickness(10, 2, 10, 0) };
-        _programScrub.Seek += t => SeekTo(t);
+        _programScrub.Seek += t => SeekByPointer(t);
         lower.Children.Add(_programScrub);
         var transport = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 8) };
         transport.Children.Add(MakeButton("", "", "Add a marker (M)", AddMarkerHere, id: "VidAddMarker"));
